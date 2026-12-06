@@ -1,165 +1,103 @@
-# 🐍 Two-Tier Flask Application with Jenkins CI/CD and Docker on AWS
+# Flask Two-Tier App (Jenkins + Docker Demo)
 
-> Fully automated CI/CD pipeline using Jenkins, Docker, GitHub, and AWS EC2
+A small Flask application that writes and reads a message from a local SQLite database, rendered through a simple HTML template. The repository also includes a Dockerfile and a Jenkins pipeline for build/deploy on a host with Docker installed.
 
----
+## Overview
 
-## 📌 Overview.
+- Flask web app serves a single page (`/`).
+- SQLite (`database.db`) is created/used at runtime to store and fetch a message.
+- Docker image runs the app on port `5000`.
+- Jenkinsfile defines a basic pipeline: clone -> build image -> run container.
 
-This project demonstrates a **two-tier Flask web application** deployed automatically via a **Jenkins CI/CD pipeline**. The pipeline pulls code from GitHub, builds a Docker image, and deploys it on an **AWS EC2 instance** — making the app directly accessible in the browser.
+## Architecture
 
----
-
-## ✨ Features
-
-| Feature | Details |
-|---|---|
-| **Flask Backend** | Two-tier web application powered by Python Flask |
-| **CI/CD Automation** | Jenkins monitors the `main` branch and triggers the pipeline on every push |
-| **Docker Containerization** | Docker image is automatically built and run on EC2 |
-| **AWS Deployment** | App is publicly accessible via the EC2 public IP in any browser |
-
----
-
-## 🏗️ Architecture
-
-```
-Developer → GitHub (main) → Jenkins → Docker Build → AWS EC2 → Browser
+```mermaid
+flowchart LR
+    U[User Browser] -->|HTTP :80/5000| C[Flask container/app]
+    C --> T[templates/index.html]
+    C --> D[(SQLite database.db)]
+    J[Jenkins pipeline] -->|docker build/run| C
+    G[GitHub repo] --> J
 ```
 
-1. **Developer** pushes code to the `main` branch on GitHub
-2. **Jenkins** detects the change and triggers the pipeline
-3. **Jenkins** builds the Docker image (`flask-devops-app`)
-4. **Jenkins** deploys the container on EC2 (mapped to port 80)
-5. **Application** goes live at `http://<EC2_PUBLIC_IP>`
+## Tech Stack
 
----
+- Python / Flask
+- SQLite (local file)
+- Docker
+- Jenkins (declarative pipeline)
 
-## 🛠️ Tech Stack
+## Prerequisites
 
-- **Backend / Frontend:** Python Flask
-- **CI/CD:** Jenkins
-- **Containerization:** Docker
-- **Cloud Provider:** AWS EC2
-- **Version Control:** GitHub
+- Python 3.9+ (local run)
+- Docker (container run / Jenkins deploy stage)
+- Jenkins on a Docker-capable host (only if using `Jenkinsfile`)
 
----
+## Quick Start
 
-## ✅ Prerequisites
-
-Make sure the following are in place before getting started:
-
-- [ ] AWS EC2 instance (Ubuntu)
-- [ ] Docker installed on EC2
-- [ ] Jenkins installed and running (port `8080`)
-- [ ] GitHub repository containing the Flask app & `Jenkinsfile`
-- [ ] Security Group with the following ports open:
-
-| Port | Purpose |
-|------|---------|
-| `22` | SSH Access |
-| `80` | HTTP (App) |
-| `8080` | Jenkins Dashboard |
-| `5000` | Flask (optional, for direct access) |
-
----
-
-## 🚀 Getting Started
-
-### 1. Clone the Repository
+### Run locally
 
 ```bash
-git clone https://github.com/irfanjat/Two-tier-flask-app.git
-cd Two-tier-flask-app
+git clone https://github.com/irfanjat/flask-two-tier-app.git
+cd flask-two-tier-app
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
 ```
 
-### 2. Build the Docker Image (Manual — if needed)
+Open `http://localhost:5000`.
+
+### Run with Docker
 
 ```bash
-docker build -t flask-devops-app .
+docker build -t flask-two-tier-app .
+docker run --rm -p 5000:5000 flask-two-tier-app
 ```
 
-### 3. Run the Container
+Open `http://localhost:5000`.
 
-```bash
-docker stop flask-app || true
-docker rm flask-app || true
-docker run -d -p 80:5000 --name flask-app flask-devops-app
-```
+## Jenkins Pipeline
 
-### 4. Open in Browser
+`Jenkinsfile` performs:
 
-```
-http://<YOUR_EC2_PUBLIC_IP>
-```
+1. Checkout `main` from this repository
+2. Build Docker image `flask-devops-app`
+3. Replace container `flask-app` and run it with `-p 80:5000`
 
-Once successfully deployed, you should see:
+If you use the pipeline as-is, the app will be exposed on port `80` on the Jenkins host.
 
-```
-Two Tier Flask Application
-Deployed via Jenkins CI/CD 🚀
-```
+## Project Structure
 
----
-
-## 🔄 Jenkins CI/CD Pipeline Flow
-
-```
-[Code Push to GitHub]
-        ↓
-[Jenkins Webhook Triggered]
-        ↓
-[Docker Image Build]
-        ↓
-[Old Container Stop & Remove]
-        ↓
-[New Container Deploy on Port 80]
-        ↓
-[App Live at EC2 Public IP]
-```
-
-> ⚡ Every push to the `main` branch triggers an **automatic deployment**.
-
----
-
-## 📁 Project Structure
-
-```
-Two-tier-flask-app/
-├── app.py              # Flask application
-├── Dockerfile          # Docker image configuration
-├── Jenkinsfile         # CI/CD pipeline definition
-├── requirements.txt    # Python dependencies
+```text
+.
+├── app.py             # Flask app + SQLite logic
+├── Dockerfile         # Container image definition
+├── Jenkinsfile        # CI/CD pipeline (Jenkins)
+├── README.md
+├── requirements.txt   # Python dependency
 └── templates/
-    └── index.html      # Web UI
+    └── index.html     # UI template
 ```
 
----
+## Verification
 
-## 🌐 Live Demo
+Local syntax check:
 
-| Item | Value |
-|------|-------|
-| App URL | `http://<EC2_PUBLIC_IP>` |
-| Trigger | Auto-deploy on every `main` branch push |
-| Jenkins Dashboard | `http://<EC2_PUBLIC_IP>:8080` |
+```bash
+python3 -m py_compile app.py
+```
 
----
+Manual runtime check:
 
-## 🤝 Contributing
+```bash
+python app.py
+# then open http://localhost:5000
+```
 
-1. Fork this repository
-2. Create your feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes (`git commit -m 'Add my feature'`)
-4. Push to the branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
+## Limitations
 
----
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
-
----
-
-<p align="center">Made with ❤️ by <a href="https://github.com/irfanjat">irfanjat</a></p>
+- The app inserts a new row on every page request and then reads the first row; `database.db` will grow over time.
+- No automated tests, migrations, or production WSGI server configuration.
+- Jenkinsfile deploy stage assumes Docker access on the Jenkins agent and maps to host port 80.
+- No `.gitignore`/license included in this repository (left unchanged to avoid altering project conventions beyond safe fixes).
